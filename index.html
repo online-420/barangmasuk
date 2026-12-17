@@ -68,7 +68,7 @@ button:disabled{opacity:.6;cursor:wait}
         <label><input type="radio" name="kat" value="barang"> Barang Jadi</label>
       </div></div>
       <div><label for="tgl">Tanggal masuk</label><input id="tgl" type="date"></div>
-      <div><label for="noSj">No SJ / INV</label><input id="noSj" autocomplete="off" autocapitalize="characters"></div>
+      <div><label for="noSj">No SJ / INV</label><input id="noSj" autocomplete="off" autocapitalize="words"></div>
       <div><label for="pengirim">Pengirim</label><input id="pengirim" autocomplete="off"></div>
       <div><label for="penerima">Penerima</label><input id="penerima" autocomplete="off"></div>
     </div>
@@ -78,18 +78,24 @@ button:disabled{opacity:.6;cursor:wait}
     <div id="items"></div>
     <button type="button" id="addItem" style="margin-top:14px">+ Tambah barang</button>
   </fieldset>
+  <fieldset>
+    <legend>Cari Data Barang Masuk</legend>
+    <label for="q">Nama barang</label>
+    <div style="display:flex;gap:8px"><input id="q" autocomplete="off"><button type="button" id="cariBtn" class="primary">Cari</button></div>
+    <div id="hasil" aria-live="polite"></div>
+  </fieldset>
 </fieldset>
 </main>
 <div class="bar"><div class="bar-in">
   <button type="button" id="reset">Kosongkan</button>
-  <button type="button" id="save" class="primary">Simpan barang</button>
+  <button type="button" id="save" class="primary">Simpan Data</button>
 </div></div>
 <div class="modal" id="okModal" role="dialog" aria-modal="true">
-  <div class="box"><h2>Barang berhasil disimpan</h2><p id="okText"></p><button type="button" class="primary" id="okBtn">OK</button></div>
+  <div class="box"><h2>Data berhasil disimpan</h2><p id="okText"></p><button type="button" class="primary" id="okBtn">OK</button></div>
 </div>
 <script>
 // ====== ISI BARIS INI ======
-const API_URL = 'https://script.google.com/macros/s/AKfycbxWfnOOmlPDiP8fSrmqGEKjebigdGlkiubRqQtZmIafgyQy3pgBFLsumfFwZ78NlvgpEQ/exec';
+const API_URL = 'https://script.google.com/macros/library/d/1nljwoPyHA3ooC5Hi-El0GHlLLEaE4kZc4cfvNumIqojUqe-kJl2evZDR/2';
 // ===========================
 const $ = id => document.getElementById(id);
 const SIZE = { huruf: ['S','M','L','XL','XXL'], angka: ['39','40','41','42','43'], all: ['All Size'] };
@@ -103,7 +109,7 @@ function addItem() {
   div.className = 'item';
   const barang = kat() === 'barang';
   div.innerHTML = '<div class="item-head"><span class="ttl"></span><button type="button" class="link rm">Hapus</button></div>' +
-    '<label>' + (barang ? 'Nama barang' : 'Nama aksesoris') + '</label><input class="nama" autocomplete="off">' +
+    '<label>' + (barang ? 'Nama barang' : 'Nama aksesoris') + '</label><input class="nama" autocomplete="off" autocapitalize="words">' +
     (barang
       ? '<label style="margin-top:12px">Jenis size</label><select class="tipe"><option value="huruf">S - XXL</option><option value="angka">39 - 43</option><option value="all">All Size</option></select><div class="sizes"></div>'
       : '<label style="margin-top:12px">Jumlah</label><input class="qty" type="number" min="1" inputmode="numeric">');
@@ -172,7 +178,7 @@ function setOpen(open) {
   $('pinWrap').style.display = $('pinBtn').style.display = open ? 'none' : '';
   $('lockBtn').style.display = open ? '' : 'none';
 }
-function lock(msg) { PIN = ''; $('pin').value = ''; setOpen(false); $('pinStatus').textContent = msg || 'Form terkunci.'; }
+function lock(msg) { PIN = ''; $('hasil').textContent = ''; $('pin').value = ''; setOpen(false); $('pinStatus').textContent = msg || 'Form terkunci.'; }
 async function tryPin() {
   const pin = $('pin').value.trim();
   if (!pin) return;
@@ -191,6 +197,42 @@ $('addItem').onclick = addItem;
 $('save').onclick = save;
 $('reset').onclick = resetForm;
 $('okBtn').onclick = () => { $('okModal').classList.remove('open'); resetForm(); };
+// huruf depan tiap kata otomatis kapital (semua textbox kecuali PIN)
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (!el.matches('input:not([type]):not(#pin)')) return;
+  const a = el.selectionStart, b = el.selectionEnd;
+  el.value = el.value.replace(/(^|\s)(\S)/g, (m, sp, h) => sp + h.toUpperCase());
+  el.setSelectionRange(a, b);
+});
+
+async function cari() {
+  const q = $('q').value.trim(), box = $('hasil');
+  if (!q) return;
+  $('cariBtn').disabled = true; box.textContent = 'Mencari...';
+  try {
+    const r = await api({ action: 'cari', pin: PIN, q });
+    if (!r.ok) { if (/PIN/.test(r.error)) lock(r.error); throw new Error(r.error); }
+    box.textContent = r.data.length ? '' : 'Data tidak ditemukan.';
+    r.data.forEach(x => {
+      const d = document.createElement('div');
+      d.className = 'item'; d.style.marginTop = '14px'; d.style.paddingTop = '10px';
+      const t = document.createElement('strong');
+      t.textContent = x.nama + ' (' + x.jumlah + ')';
+      const i = document.createElement('div');
+      i.textContent = x.tgl + ', ' + x.jenis;
+      const j = document.createElement('div');
+      j.style.color = 'var(--muted)';
+      j.textContent = 'Pengirim: ' + x.pengirim + ' | Penerima: ' + x.penerima + ' | No SJ / INV: ' + (x.sj || '-');
+      d.append(t, i, j);
+      box.appendChild(d);
+    });
+  } catch (e) { box.textContent = e.message || 'Gagal mencari. Cek koneksi.'; }
+  finally { $('cariBtn').disabled = false; }
+}
+$('cariBtn').onclick = cari;
+$('q').onkeydown = e => { if (e.key === 'Enter') cari(); };
+
 resetForm();
 lock();
 </script>
