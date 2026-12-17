@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Input Barang Masuk 4.20</title>
+<style>
+:root{--bg:#f4f5f2;--card:#fff;--ink:#1c2420;--muted:#66706a;--line:#d9ddd7;--accent:#1f6f5b;--accent-ink:#fff;--bad:#b3412e;--err-bg:#fbe9e5;--shade:rgba(0,0,0,.5)}
+@media (prefers-color-scheme:dark){:root{--bg:#151a17;--card:#1f2622;--ink:#e8ece8;--muted:#98a39c;--line:#35403a;--accent:#4fb596;--accent-ink:#0f1a15;--bad:#e5806d;--err-bg:#3a2420;--shade:rgba(0,0,0,.7)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 16px 110px}
+h1{font-size:22px;margin:0 0 16px;font-weight:600}
+fieldset{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin:0 0 16px;min-width:0}
+legend{font-weight:600;padding:0 6px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.full{grid-column:1/-1}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+input,select{width:100%;padding:10px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.item{border-top:2px solid var(--line);padding-top:14px;margin-top:14px}
+.item:first-child{border-top:0;padding-top:0;margin-top:0}
+.item-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:600}
+.status{display:flex;gap:8px;flex-wrap:wrap}
+.status label{display:flex;align-items:center;gap:6px;margin:0;padding:8px 12px;border:1px solid var(--line);border-radius:6px;color:var(--ink);cursor:pointer}
+.status input{width:auto;margin:0}
+.status label:has(input:checked){font-weight:600;border-color:var(--accent);color:var(--accent)}
+.sizes{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}
+.sizes input{text-align:center;padding:10px 2px}
+button{font:inherit;cursor:pointer;border-radius:6px;padding:10px 14px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button.link{border:0;background:none;color:var(--bad);padding:4px 8px}
+button:disabled{opacity:.6;cursor:wait}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 16px}
+.bar-in{max-width:720px;margin:0 auto;display:flex;gap:10px;justify-content:space-between}
+#err{display:none;margin:0 0 16px;padding:12px 14px;border-radius:6px;background:var(--err-bg);color:var(--bad)}
+#pinBox{display:flex;gap:8px;align-items:end}
+#pinWrap{flex:1}
+#pinStatus{margin:8px 0 0;font-size:13px;color:var(--muted)}
+#app{border:0;padding:0;margin:0;background:none}
+#app:disabled{opacity:.45}
+.modal{position:fixed;inset:0;background:var(--shade);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal.open{display:flex}
+.box{background:var(--card);border-radius:10px;padding:24px;width:100%;max-width:360px;text-align:center}
+.box h2{margin:0 0 8px;font-size:18px}.box p{margin:0 0 20px;color:var(--muted)}.box button{width:100%}
+@media (max-width:480px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<h1>Input Barang Masuk 4.20</h1>
+<fieldset>
+  <legend>Access PIN</legend>
+  <div id="pinBox">
+    <div id="pinWrap"><label for="pin">Masukkan PIN untuk membuka form</label><input id="pin" type="password" inputmode="numeric" autocomplete="off"></div>
+    <button type="button" id="pinBtn" class="primary">Buka</button>
+    <button type="button" id="lockBtn">Kunci</button>
+  </div>
+  <p id="pinStatus"></p>
+</fieldset>
+<div id="err" role="alert"></div>
+<fieldset id="app" disabled>
+  <fieldset>
+    <legend>Barang masuk</legend>
+    <div class="grid">
+      <div class="full"><label>Kategori</label><div class="status">
+        <label><input type="radio" name="kat" value="aksesoris" checked> Aksesoris</label>
+        <label><input type="radio" name="kat" value="barang"> Barang Jadi</label>
+      </div></div>
+      <div><label for="tgl">Tanggal masuk</label><input id="tgl" type="date"></div>
+      <div><label for="noSj">No SJ / INV</label><input id="noSj" autocomplete="off" autocapitalize="characters"></div>
+      <div><label for="pengirim">Pengirim</label><input id="pengirim" autocomplete="off"></div>
+      <div><label for="penerima">Penerima</label><input id="penerima" autocomplete="off"></div>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Daftar barang</legend>
+    <div id="items"></div>
+    <button type="button" id="addItem" style="margin-top:14px">+ Tambah barang</button>
+  </fieldset>
+</fieldset>
+</main>
+<div class="bar"><div class="bar-in">
+  <button type="button" id="reset">Kosongkan</button>
+  <button type="button" id="save" class="primary">Simpan barang</button>
+</div></div>
+<div class="modal" id="okModal" role="dialog" aria-modal="true">
+  <div class="box"><h2>Barang berhasil disimpan</h2><p id="okText"></p><button type="button" class="primary" id="okBtn">OK</button></div>
+</div>
+<script>
+// ====== ISI BARIS INI ======
+const API_URL = 'TEMPEL_URL_WEB_APP_DI_SINI';
+// ===========================
+const $ = id => document.getElementById(id);
+const SIZE = { huruf: ['S','M','L','XL','XXL'], angka: ['39','40','41','42','43'], all: ['All Size'] };
+let PIN = '';
+const kat = () => document.querySelector('[name=kat]:checked').value;
+const showErr = t => { $('err').textContent = t; $('err').style.display = 'block'; scrollTo({ top: 0, behavior: 'smooth' }); };
+const clearErr = () => $('err').style.display = 'none';
+
+function addItem() {
+  const div = document.createElement('div');
+  div.className = 'item';
+  const barang = kat() === 'barang';
+  div.innerHTML = '<div class="item-head"><span class="ttl"></span><button type="button" class="link rm">Hapus</button></div>' +
+    '<label>' + (barang ? 'Nama barang' : 'Nama aksesoris') + '</label><input class="nama" autocomplete="off">' +
+    (barang
+      ? '<label style="margin-top:12px">Jenis size</label><select class="tipe"><option value="huruf">S - XXL</option><option value="angka">39 - 43</option><option value="all">All Size</option></select><div class="sizes"></div>'
+      : '<label style="margin-top:12px">Jumlah</label><input class="qty" type="number" min="1" inputmode="numeric">');
+  if (barang) {
+    const draw = () => {
+      const t = div.querySelector('.tipe').value;
+      div.querySelector('.sizes').innerHTML = SIZE[t].map((s, i) =>
+        '<div><label>' + s + '</label><input type="number" min="0" inputmode="numeric" data-slot="' + (t === 'all' ? 5 : i) + '"></div>').join('');
+    };
+    div.querySelector('.tipe').onchange = draw;
+    draw();
+  }
+  div.querySelector('.rm').onclick = () => { div.remove(); renumber(); };
+  $('items').appendChild(div);
+  renumber();
+}
+function renumber() {
+  const all = document.querySelectorAll('.item');
+  all.forEach((el, i) => {
+    el.querySelector('.ttl').textContent = 'Barang ' + (i + 1);
+    el.querySelector('.rm').style.visibility = all.length > 1 ? 'visible' : 'hidden';
+  });
+}
+function resetItems() { $('items').innerHTML = ''; addItem(); }
+function resetForm() {
+  clearErr();
+  const d = new Date();
+  $('tgl').value = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  $('pengirim').value = $('penerima').value = $('noSj').value = '';
+  resetItems();
+}
+document.querySelectorAll('[name=kat]').forEach(r => r.onchange = resetItems);
+
+async function api(body) {
+  const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+  return res.json();
+}
+async function save() {
+  clearErr();
+  const items = [...document.querySelectorAll('.item')].map(el => {
+    const it = { nama: el.querySelector('.nama').value.trim() };
+    if (kat() === 'barang') {
+      it.tipe = el.querySelector('.tipe').value;
+      it.sizes = {};
+      el.querySelectorAll('[data-slot]').forEach(x => { if (+x.value > 0) it.sizes[x.dataset.slot] = +x.value; });
+    } else it.qty = +el.querySelector('.qty').value;
+    return it;
+  });
+  const p = { action: 'submit', pin: PIN, kategori: kat(), tgl: $('tgl').value, pengirim: $('pengirim').value.trim(), penerima: $('penerima').value.trim(), noSj: $('noSj').value.trim(), items };
+  if (!p.tgl || !p.pengirim || !p.penerima) return showErr('Tanggal, pengirim, dan penerima wajib diisi.');
+  if (items.some(i => !i.nama || !(i.qty > 0 || Object.keys(i.sizes || {}).length))) return showErr('Isi nama dan jumlah di setiap barang.');
+  $('save').disabled = true; $('save').textContent = 'Menyimpan...';
+  try {
+    const r = await api(p);
+    if (!r.ok) { if (/PIN/.test(r.error)) lock(r.error); throw new Error(r.error); }
+    $('okText').textContent = r.tab + ' No ' + r.no + ' (' + r.rows + ' barang)';
+    $('okModal').classList.add('open');
+  } catch (e) {
+    showErr(e.message || 'Gagal menyimpan. Cek sheet dulu sebelum coba lagi.');
+  } finally {
+    $('save').disabled = !PIN; $('save').textContent = 'Simpan barang';
+  }
+}
+function setOpen(open) {
+  ['app','save','reset'].forEach(id => $(id).disabled = !open);
+  $('pinWrap').style.display = $('pinBtn').style.display = open ? 'none' : '';
+  $('lockBtn').style.display = open ? '' : 'none';
+}
+function lock(msg) { PIN = ''; $('pin').value = ''; setOpen(false); $('pinStatus').textContent = msg || 'Form terkunci.'; }
+async function tryPin() {
+  const pin = $('pin').value.trim();
+  if (!pin) return;
+  $('pinBtn').disabled = true; $('pinStatus').textContent = 'Memeriksa...';
+  try {
+    const r = await api({ action: 'verify', pin });
+    if (!r.ok) throw new Error(r.error);
+    PIN = pin; setOpen(true); $('pinStatus').textContent = 'Form terbuka.';
+  } catch (e) { $('pinStatus').textContent = e.message || 'Gagal memeriksa PIN.'; }
+  finally { $('pinBtn').disabled = false; }
+}
+$('pinBtn').onclick = tryPin;
+$('pin').onkeydown = e => { if (e.key === 'Enter') tryPin(); };
+$('lockBtn').onclick = () => lock();
+$('addItem').onclick = addItem;
+$('save').onclick = save;
+$('reset').onclick = resetForm;
+$('okBtn').onclick = () => { $('okModal').classList.remove('open'); resetForm(); };
+resetForm();
+lock();
+</script>
+</body>
+</html>
